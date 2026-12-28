@@ -104,9 +104,13 @@ process_options(int argc, char **argv, int from_env)
 #if ENABLE_FEATURE_MAKE_EXTENSIONS
 		case 'C':
 			if (!posix && !from_env) {
+#ifdef __EFI64DOS__
+				error("-C is unavailable on EFI64-DOS");
+#else
 				if (chdir(optarg) == -1) {
 					error("can't chdir to %s: %s", optarg, strerror(errno));
 				}
+#endif
 				flags |= OPT_C;
 				break;
 			}
@@ -426,6 +430,7 @@ update_makeflags(void)
 	}
 }
 
+#ifndef __EFI64DOS__
 static void
 make_handler(int sig)
 {
@@ -448,6 +453,7 @@ init_signal(int sig)
 		sigaction(sig, &new_action, NULL);
 }
 
+#endif
 /*
  * If the global option flag associated with a special target hasn't
  * been set mark all prerequisites of the target with a flag.  If the
@@ -477,6 +483,9 @@ mark_special(const char *special, uint32_t oflag, uint16_t nflag)
 static char *
 get_shell(void)
 {
+#ifdef __EFI64DOS__
+	return xstrdup("EFI64-DOS");
+#else
 	size_t len;
 	char *path, *file;
 	const char *end;
@@ -505,6 +514,7 @@ get_shell(void)
 	free(path);
 	free(file);
 	return xstrdup("/bin/sh");
+#endif
 }
 
 int
@@ -525,7 +535,11 @@ main(int argc, char **argv)
 		return EXIT_FAILURE;
 	}
 
+#ifdef __EFI64DOS__
+	myname = *argv;
+#else
 	myname = basename(*argv);
+#endif
 #if ENABLE_FEATURE_MAKE_EXTENSIONS
 	if (argv[1] && strcmp(argv[1], "--posix") == 0) {
 		argv[1] = argv[0];
@@ -542,6 +556,7 @@ main(int argc, char **argv)
 #if ENABLE_FEATURE_MAKE_POSIX_2024
 	if (!POSIX_2017) {
 		path = argv[0];
+#ifndef __EFI64DOS__
 		if (argv[0][0] != '/' && strchr(argv[0], '/')) {
 			// Make relative path absolute
 			path = newpath = realpath(argv[0], NULL);
@@ -549,6 +564,7 @@ main(int argc, char **argv)
 				error("can't resolve path for %s: %s", argv[0], strerror(errno));
 			}
 		}
+#endif
 	} else {
 		path = "make";
 	}
@@ -567,8 +583,10 @@ main(int argc, char **argv)
 	opts |= process_options(argc, argv, FALSE);
 	argv += optind;
 
+#ifndef __EFI64DOS__
 	init_signal(SIGHUP);
 	init_signal(SIGTERM);
+#endif
 
 	setmacro("$", "$", 0 | M_VALID);
 
@@ -606,6 +624,7 @@ main(int argc, char **argv)
 	setmacro("MAKE", path, 4);
 #if ENABLE_FEATURE_MAKE_POSIX_2024
 	if (!POSIX_2017) {
+#ifndef __EFI64DOS__
 		char *cwd = NULL;
 		size_t len = 0;
 
@@ -624,6 +643,7 @@ main(int argc, char **argv)
 			}
 		} while (errno == ERANGE);
 		free(cwd);
+#endif
 	}
 	free((void *)newpath);
 #endif

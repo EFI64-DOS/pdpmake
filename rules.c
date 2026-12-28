@@ -269,7 +269,9 @@ getrules(char *s, int size)
 			rulepos = MACROS;
 			rule_idx++;
 		} else if (rule_idx == 1) {
-#if ENABLE_FEATURE_MAKE_EXTENSIONS
+#ifdef __EFI64DOS__
+			rulepos = "CC=tcc\n";
+#elif ENABLE_FEATURE_MAKE_EXTENSIONS
 			if (POSIX_2017)
 				rulepos = MACROS_2017;
 			else if (posix)

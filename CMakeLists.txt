@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(pdpmake LANGUAGES C)
+    find_package(efi64dos CONFIG REQUIRED)
+endif()
+add_executable(MAKE.EXE main.c check.c macro.c input.c make.c modtime.c rules.c target.c utils.c)
+target_compile_options(MAKE.EXE PRIVATE -Os)
+target_link_libraries(MAKE.EXE PRIVATE EFI64DOS::runtime)

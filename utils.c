@@ -52,6 +52,9 @@ error(const char *msg, ...)
 	vwarning(stderr, msg, list);
 	va_end(list);
 	exit(2);
+#if defined(__EFI64DOS__) && defined(__clang__)
+	__builtin_unreachable();
+#endif
 }
 
 #if ENABLE_FEATURE_MAKE_EXTENSIONS

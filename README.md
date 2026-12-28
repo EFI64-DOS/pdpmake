@@ -1,3 +1,43 @@
+# pdpmake for EFI64-DOS
+
+The [EFI64-DOS installer](https://github.com/EFI64-DOS/system) can download this
+port and build `MAKE.EXE` in the guest. On an installed system run `setup`,
+select MAKE.EXE with Space and press Enter. This port uses the process and
+pipe APIs in the corresponding kernel and Newlib runtime.
+
+## Using make
+
+In a writable EFS directory containing `demo.c`, save this as `Makefile`.
+Start each recipe line with a tab.
+
+```makefile
+all:
+	@echo Building demo
+	$(CC) demo.c -o demo.exe
+	demo.exe from-make
+```
+
+Run `make` or `make -f Makefile all`. The default C compiler is `tcc`.
+Each recipe runs one native command via fork, execvp and waitpid. Quoted
+arguments, echo and command substitution are supported. There is no Unix
+shell. Use separate commands instead of shell pipelines or redirection.
+Directory switching, wildcard expansion, signals and touch mode are
+unavailable. Files without modification times can trigger extra rebuilds.
+
+## Building from the SDK
+
+Use the updated EFI64-DOS SDK and an out-of-tree build directory.
+
+```sh
+cmake -S . -B build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=/usr/local/efi64dos-sdk/lib/cmake/efi64dos/efi64dos-toolchain.cmake
+cmake --build build
+```
+
+Based on upstream pdpmake commit `02f03e299ac141817675e2b0d876741ceef136a4`.
+See [LICENSE](LICENSE) and the separate [test suite terms](testsuite/LICENSE).
+The original project notes below describe Unix builds.
+
 ### Public domain POSIX make
 
 This is an implementation of [POSIX make](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/make.html).

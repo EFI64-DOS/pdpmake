@@ -25,6 +25,9 @@ touch(struct name *np)
 		printf("touch %s\n", np->n_name);
 
 	if (!dryrun) {
+#ifdef __EFI64DOS__
+		error("-t is unavailable on EFI64-DOS");
+#else
 		const struct timespec timebuf[2] = {{0, UTIME_NOW}, {0, UTIME_NOW}};
 
 		if (utimensat(AT_FDCWD, np->n_name, timebuf, 0) < 0) {
@@ -37,6 +40,7 @@ touch(struct name *np)
 			}
 			warning("touch %s failed: %s\n", np->n_name, strerror(errno));
 		}
+#endif
 	}
 }
 
@@ -96,6 +100,10 @@ docmds(struct name *np, struct cmd *cp)
 		if (sdomake && *q != '\0') {	// Ignore empty commands
 			// Get the shell to execute it
 			int status;
+#ifdef __EFI64DOS__
+			target = np;
+			status = edos_recipe(q, -1);
+#else
 			char *cmd = !signore IF_FEATURE_MAKE_EXTENSIONS(&& posix) ?
 							xconcat3("set -e;", q, "") : q;
 
@@ -103,6 +111,7 @@ docmds(struct name *np, struct cmd *cp)
 			status = system(cmd);
 			if (!signore IF_FEATURE_MAKE_EXTENSIONS(&& posix))
 				free(cmd);
+#endif
 			// If this command was being run to create an include file
 			// or bring it up-to-date errors should be ignored and a
 			// failure status returned.
@@ -491,3 +500,58 @@ make(struct name *np, int level)
 #endif
 	return estat;
 }
+
+#ifdef __EFI64DOS__
+// EFI64-DOS has no /bin/sh. Run one native command per recipe line.
+// For command substitution the caller drains the pipe before waiting.
+int edos_recipe(const char *cmd, int output)
+{
+    fflush(NULL);
+    pid_t pid = fork();
+    if (pid < 0) return -1;
+    if (pid) {
+        if (output >= 0) return pid;
+        int status;
+        return waitpid(pid, &status, 0) < 0 ? -1 : status;
+    }
+    if (output >= 0) {
+        if (dup2(output, 1) < 0) _exit(126);
+        if (output != 1) close(output);
+    }
+    char *text = xstrdup(cmd), *args[129], *out = text;
+    unsigned count = 0;
+    while (*text) {
+        while (isspace((unsigned char)*text)) ++text;
+        if (!*text) break;
+        if (count == 128) _exit(126);
+        args[count++] = out;
+        char quote = 0;
+        while (*text) {
+            char ch = *text++;
+            if (quote) {
+                if (ch == quote) quote = 0;
+                else *out++ = ch;
+            } else if (ch == '"' || ch == '\'') quote = ch;
+            else if (isspace((unsigned char)ch)) break;
+            else if (strchr("|&;<>", ch)) {
+                fprintf(stderr, "make: shell operator %c is unsupported\n", ch);
+                _exit(126);
+            } else *out++ = ch;
+        }
+        if (quote) _exit(126);
+        *out++ = 0;
+    }
+    if (!count) _exit(0);
+    args[count] = NULL;
+    if (!strcasecmp(args[0], "echo")) {
+        for (unsigned i = 1; i < count; i++) printf("%s%s", i > 1 ? " " : "", args[i]);
+        puts("");
+        fflush(stdout);
+        _exit(0);
+    }
+    execvp(args[0], args);
+    fprintf(stderr, "make: cannot execute %s\n", args[0]);
+    _exit(127);
+    return -1;
+}
+#endif

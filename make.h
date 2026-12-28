@@ -26,6 +26,9 @@
 #include <unistd.h>
 
 extern char **environ;
+#ifdef __EFI64DOS__
+int edos_recipe(const char *cmd, int output);
+#endif
 
 #define NORETURN __attribute__ ((__noreturn__))
 

@@ -3,6 +3,9 @@
  */
 #include "make.h"
 #include <glob.h>
+#ifdef __EFI64DOS__
+#define globfree(gd) ((void)0)
+#endif
 
 int lineno;	// Physical line number in file
 int dispno;	// Line number for display purposes
@@ -862,6 +865,25 @@ process_command(char *s)
 static char *
 run_command(const char *cmd)
 {
+#ifdef __EFI64DOS__
+	char *s, *val = NULL;
+	size_t len = 0;
+	int ends[2], status;
+	if (pipe(ends)) error("pipe failed");
+	pid_t pid = edos_recipe(cmd, ends[1]);
+	close(ends[1]);
+	if (pid < 0) error("command failed");
+	char buf[512];
+	ssize_t n;
+	while ((n = read(ends[0], buf, sizeof buf)) > 0) {
+		val = xrealloc(val, len+n+1);
+		memcpy(val+len, buf, n);
+		len += n;
+		val[len] = 0;
+	}
+	close(ends[0]);
+	if (waitpid(pid, &status, 0) < 0 || n < 0) error("command failed");
+#else
 	FILE *fd;
 	char *s, *val = NULL;
 	char buf[256];
@@ -882,6 +904,7 @@ run_command(const char *cmd)
 	}
 	pclose(fd);
 
+#endif
 	if (val == NULL)
 		return val;
 
@@ -945,6 +968,11 @@ static int wildchar(const char *p)
 static int
 wildcard(char *p, glob_t *gd)
 {
+#ifdef __EFI64DOS__
+	(void)gd;
+	if (wildchar(p)) error("wildcards are unavailable on EFI64-DOS");
+	return 0;
+#else
 	int ret;
 	char *s;
 
@@ -970,6 +998,7 @@ wildcard(char *p, glob_t *gd)
 		error("glob error for '%s'", p);
 	}
 	return 1;
+#endif
 }
 
 void
