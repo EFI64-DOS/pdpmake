@@ -83,3 +83,7 @@ command line also turn off extensions.
 [Additional information](https://frippery.org/make/index.html) and
 [release notes](https://frippery.org/make/release-notes/current.html)
 are available.
+
+## License
+
+Original EFI64-DOS contributions use [GPL-2.0-only OR GPL-3.0-or-later](LICENSING.md), subject to the exceptions listed there.
