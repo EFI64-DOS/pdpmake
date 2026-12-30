@@ -502,7 +502,7 @@ make(struct name *np, int level)
 }
 
 #ifdef __EFI64DOS__
-// EFI64-DOS has no /bin/sh. Run one native command per recipe line.
+// Run recipes in the guest shell, including pipelines and compound commands.
 // For command substitution the caller drains the pipe before waiting.
 int edos_recipe(const char *cmd, int output)
 {
@@ -518,39 +518,9 @@ int edos_recipe(const char *cmd, int output)
         if (dup2(output, 1) < 0) _exit(126);
         if (output != 1) close(output);
     }
-    char *text = xstrdup(cmd), *args[129], *out = text;
-    unsigned count = 0;
-    while (*text) {
-        while (isspace((unsigned char)*text)) ++text;
-        if (!*text) break;
-        if (count == 128) _exit(126);
-        args[count++] = out;
-        char quote = 0;
-        while (*text) {
-            char ch = *text++;
-            if (quote) {
-                if (ch == quote) quote = 0;
-                else *out++ = ch;
-            } else if (ch == '"' || ch == '\'') quote = ch;
-            else if (isspace((unsigned char)ch)) break;
-            else if (strchr("|&;<>", ch)) {
-                fprintf(stderr, "make: shell operator %c is unsupported\n", ch);
-                _exit(126);
-            } else *out++ = ch;
-        }
-        if (quote) _exit(126);
-        *out++ = 0;
-    }
-    if (!count) _exit(0);
-    args[count] = NULL;
-    if (!strcasecmp(args[0], "echo")) {
-        for (unsigned i = 1; i < count; i++) printf("%s%s", i > 1 ? " " : "", args[i]);
-        puts("");
-        fflush(stdout);
-        _exit(0);
-    }
-    execvp(args[0], args);
-    fprintf(stderr, "make: cannot execute %s\n", args[0]);
+    char *args[] = {"sh", "-c", (char *)cmd, NULL};
+    execv("/bin/sh.exe", args);
+    perror("make: /bin/sh.exe");
     _exit(127);
     return -1;
 }

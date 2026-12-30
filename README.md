@@ -3,7 +3,7 @@
 The [EFI64-DOS installer](https://github.com/EFI64-DOS/system) can download this
 port and build `MAKE.EXE` in the guest. On an installed system run `setup`,
 select MAKE.EXE with Space and press Enter. This port uses the process and
-pipe APIs in the corresponding kernel and Newlib runtime.
+pipe APIs in the corresponding kernel and musl runtime.
 
 ## Using make
 
@@ -14,15 +14,14 @@ Start each recipe line with a tab.
 all:
 	@echo Building demo
 	$(CC) demo.c -o demo.exe
-	demo.exe from-make
+	./demo.exe from-make
 ```
 
 Run `make` or `make -f Makefile all`. The default C compiler is `tcc`.
-Each recipe runs one native command via fork, execvp and waitpid. Quoted
-arguments, echo and command substitution are supported. There is no Unix
-shell. Use separate commands instead of shell pipelines or redirection.
-Directory switching, wildcard expansion, signals and touch mode are
-unavailable. Files without modification times can trigger extra rebuilds.
+Recipe lines run in `/bin/sh.exe` with shell quoting, pipelines, redirection,
+wildcards and command substitution. Use `cd dir && command` to change
+directories within a recipe line. Files without modification times can
+trigger extra rebuilds.
 
 ## Building from the SDK
 

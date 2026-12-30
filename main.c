@@ -484,7 +484,7 @@ static char *
 get_shell(void)
 {
 #ifdef __EFI64DOS__
-	return xstrdup("EFI64-DOS");
+	return xstrdup("/bin/sh.exe");
 #else
 	size_t len;
 	char *path, *file;
